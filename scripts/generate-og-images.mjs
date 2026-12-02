@@ -42,6 +42,11 @@ const DEFAULT_THEME = {
   date: '#999999',
   logoColor: null, // null keeps the logo's own colors
   padding: 25,
+  titleSize: 20,
+  subTitleSize: 14,
+  dateSize: 12,
+  bold: false, // bold subtitle and date too
+  font: 'Monaco, "Consolas", "Liberation Mono", monospace',
 };
 
 // Recolor every opaque pixel of an image, keeping its alpha.
@@ -69,37 +74,39 @@ async function generateOgImage(postData, outputPath, { icon, theme: overrides } 
 
   // Title - bold monospace font (scaled down for smaller image)
   ctx.fillStyle = theme.title;
-  ctx.font = 'bold 20px Monaco, "Consolas", "Liberation Mono", monospace';
+  const FONT = theme.font;
+  const weight = theme.bold ? 'bold ' : '';
+  ctx.font = `bold ${theme.titleSize}px ${FONT}`;
   ctx.textAlign = 'left';
 
   // Keep text clear of the icon when there is one
   const textMaxWidth = icon ? WIDTH - pad * 2 - iconSize - 10 : WIDTH - 120;
-  const titleLines = wrapText(ctx, postData.title, textMaxWidth, 20);
-  let y = pad + 15;
+  const titleLines = wrapText(ctx, postData.title, textMaxWidth, theme.titleSize);
+  let y = pad + theme.titleSize - 5;
 
   titleLines.forEach((line) => {
     ctx.fillText(line, pad, y);
-    y += 25;
+    y += Math.round(theme.titleSize * 1.25);
   });
 
   // Subtitle
   if (postData.subTitle) {
-    ctx.font = '14px Monaco, "Consolas", "Liberation Mono", monospace';
+    ctx.font = `${weight}${theme.subTitleSize}px ${FONT}`;
     ctx.fillStyle = theme.subTitle;
 
-    const subtitleLines = wrapText(ctx, postData.subTitle, textMaxWidth, 14);
-    y += 8;
+    const subtitleLines = wrapText(ctx, postData.subTitle, textMaxWidth, theme.subTitleSize);
+    y += Math.round(theme.subTitleSize * 0.57);
 
     subtitleLines.forEach((line) => {
       ctx.fillText(line, pad, y);
-      y += 17;
+      y += Math.round(theme.subTitleSize * 1.2);
     });
   }
 
   // Date - right under subtitle
-  ctx.font = '12px Monaco, "Consolas", "Liberation Mono", monospace';
+  ctx.font = `${weight}${theme.dateSize}px ${FONT}`;
   ctx.fillStyle = theme.date;
-  y += 12; // Add some space after subtitle
+  y += theme.dateSize; // Add some space after subtitle
   ctx.fillText(formatDate(postData.publishedAt), pad, y);
 
   // Logo in bottom right - scaled down for smaller image
@@ -190,11 +197,17 @@ async function main() {
 }
 
 const ADVENT_OF_CODE_THEME = {
-  background: '#0047AB', // cobalt
-  subTitle: '#dbe5f5',
-  date: '#a9bde0',
-  logoColor: '#66BB6A', // Material green 400
+  background: '#053225',
+  subTitle: '#d6ebe1',
+  date: '#9cc5b2',
+  logoColor: '#439775',
   padding: 40,
+  titleSize: 26,
+  subTitleSize: 20,
+  dateSize: 15,
+  bold: true,
+  // Monaco has no bold face; Menlo does.
+  font: 'Menlo, Monaco, "Consolas", "Liberation Mono", monospace',
 };
 
 // public/og/advent-of-code/<year>/<slug>.png, with the santa icon
