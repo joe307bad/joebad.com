@@ -1,0 +1,314 @@
+---
+title: Unit tests for football takes
+category: fsharp
+publishedAt: 2026-11-23
+subTitle: A sports stats REST API, a generated F# client, and five ways to answer a hot take
+tags:
+  - F#
+  - sports analytics
+---
+
+Peyton Manning led the NFL in completion percentage over expected in 2003. True or false?
+
+Load that season in R, sort by the stat, and Jeff Blake is on top. So: false?
+
+No. That stat doesn't exist for 2003. All 26 qualifying quarterbacks are blank, and sorting blanks still puts somebody first. The honest answer isn't true or false. It's *you can't know that*.
+
+I like to work in F#, where "true, false, or something else" is a type. So I wanted a sports stats REST API that knows the difference, and a compiler that won't let me ignore it. topspin, my sports query engine, has the API. Let's use it to unit test football takes.
+
+## Generate a client with Hawaii
+
+[Hawaii](https://github.com/Zaid-Ajaj/Hawaii) is a `dotnet` tool that turns OpenAPI documents into F# clients. Install it in a new project:
+
+```bash
+dotnet new console -lang F# -o Takes && cd Takes
+dotnet new tool-manifest
+dotnet tool install hawaii
+```
+
+Download the document, keeping only the public `/v1` routes:
+
+```bash
+export TOPSPIN_API=https://your-topspin-host/api
+curl -s $TOPSPIN_API/v1/openapi.json |
+  jq '.paths |= with_entries(select(.key | startswith("/v1/")))' > topspin.json
+```
+
+Describe the client in `hawaii.json`:
+
+```json
+{
+  "schema": "./topspin.json",
+  "output": "./sdk",
+  "project": "Topspin.Sdk",
+  "target": "fsharp",
+  "asyncReturnType": "task"
+}
+```
+
+Generate and reference it, rolling Hawaii forward from .NET 6:
+
+```bash
+DOTNET_ROLL_FORWARD=Major dotnet hawaii --config hawaii.json
+dotnet add reference sdk/Topspin.Sdk.fsproj
+```
+
+Schemas become records; operations become unions with a case per HTTP status. Finally, create an API key in topspin under **Settings → API keys**:
+
+```bash
+export TOPSPIN_CLIENT_ID=topspin-api-...
+export TOPSPIN_CLIENT_SECRET=...
+```
+
+The F# blocks below make up `Program.fs`.
+
+## A take is a query and a check
+
+```fsharp
+open System
+open System.Net.Http
+open System.Net.Http.Headers
+open System.Threading.Tasks
+open Topspin.Sdk
+open Topspin.Sdk.Types
+
+type Take =
+    { Says: string
+      Query: string
+      Holds: Row list -> bool }
+```
+
+The query is a string in topspin's query language. The check is an F# function over the answer. Most football arguments are "X leads this list" or "A beats B," so two helpers cover a lot:
+
+```fsharp
+// Cells are tagged: text or number, possibly missing
+let text (row: Row) i = row.cells[i].stringValue
+let number (row: Row) i = row.cells[i].numberValue
+
+// "X leads this list"
+let leader name rows =
+    match rows with
+    | top :: _ -> text top 0 = Some name
+    | [] -> false
+
+// "A has a bigger number than B"
+let beats a b rows =
+    let value name =
+        rows |> List.tryFind (fun r -> text r 0 = Some name) |> Option.bind (fun r -> number r 1)
+    match value a, value b with
+    | Some x, Some y -> x > y
+    | _ -> false
+```
+
+`stringValue` and `numberValue` are `Option`s because the API says they are. A missing stat can't slip into a comparison as a zero.
+
+Now some takes:
+
+```fsharp
+let takes =
+    [ { Says = "Drake Maye was 2025's most efficient passer"
+        Query = "from nfl.quarterbacks
+where season = 2025 and att >= 300
+select player, epa_per_play
+order by epa_per_play desc
+limit 3"
+        Holds = leader "Drake Maye" }
+
+      { Says = "It was the best accurate-and-efficient season since 2018"
+        Query = "from nfl.quarterbacks
+where season >= 2018 and season <= 2025 and att >= 300
+select player, composite(epa_per_play, cpoe, bad_throw_pct), season
+order by composite(epa_per_play, cpoe, bad_throw_pct) desc
+limit 3"
+        Holds = leader "Drake Maye" }
+
+      { Says = "Derrick Henry gained the most yards over expected in 2025"
+        Query = "from nfl.rushing_tracking
+where season = 2025
+select player, sum(ryoe)
+group by player
+order by sum(ryoe) desc
+limit 3"
+        Holds = leader "Derrick Henry" }
+
+      { Says = "Jameson Williams had 2025's worst drop rate"
+        Query = "from nfl.advanced_receiving
+where season = 2025 and tgt >= 80
+select player, drop_pct
+order by drop_pct desc
+limit 3"
+        Holds = leader "Jameson Williams" }
+
+      { Says = "Running on first down beat passing in 2025"
+        Query = "from nfl.plays
+where season = 2025 and down = 1
+select play_type, avg(epa)
+group by play_type
+order by count(*) desc
+limit 2"
+        Holds = beats "run" "pass" }
+
+      { Says = "Peyton Manning led 2003 in completions over expected"
+        Query = "from nfl.players
+where season = 2003 and position = QB and att >= 300
+select player, cpoe
+order by cpoe desc
+limit 3"
+        Holds = leader "Peyton Manning" }
+
+      { Says = "Justin Herbert was 2025's most pressured quarterback"
+        Query = "from nfl.quarterbacks
+where season = 2025 and att >= 300
+select player, presure_pct
+order by presure_pct desc
+limit 3"
+        Holds = leader "Justin Herbert" } ]
+```
+
+Seven takes, five kinds of data: season stats, Next Gen Stats tracking, Pro Football Reference charting, play-by-play, and a quarterback table that joins the first three. I didn't write a join, reconcile a player ID or look up what "lower is better" means for bad throws. `composite` scores a low bad-throw rate as good because the API knows which way each stat points.
+
+This is what topspin is for. The hard part of a sports question is rarely the arithmetic. It's knowing what the data means, and that knowledge usually ends up scattered across scripts. Here it lives behind one endpoint.
+
+## Five verdicts, not two
+
+```fsharp
+// Everything that can happen to a take
+type Verdict =
+    | Right of evidence: string
+    | Wrong of evidence: string
+    | Unknowable of why: string // the data doesn't reach that far
+    | BadTest of why: string // the take may be fine; my query isn't
+    | Unavailable of why: string
+```
+
+Here's where the generated client earns its keep. Hawaii turned every documented response into a union case, so judging a take means covering all of them:
+
+```fsharp
+let evidence (rows: Row list) =
+    rows
+    |> List.map (fun r -> sprintf "%s %.2f" (defaultArg (text r 0) "?") (defaultArg (number r 1) nan))
+    |> String.concat ", "
+
+let judge take answer =
+    match answer with
+    | RunQuery.OK result when result.rows.IsEmpty -> Unknowable "no rows matched"
+    | RunQuery.OK result when take.Holds result.rows -> Right(evidence result.rows)
+    | RunQuery.OK result -> Wrong(evidence result.rows)
+    | RunQuery.UnprocessableEntity rejected ->
+        match rejected.diagnostics with
+        | { code = DiagnosticCode.OutOfCoverage; message = why } :: _ -> Unknowable why
+        | problem :: _ -> BadTest problem.message
+        | [] -> BadTest "rejected without a reason"
+    | RunQuery.BadRequest error
+    | RunQuery.Unauthorized error
+    | RunQuery.Forbidden error
+    | RunQuery.InternalServerError error
+    | RunQuery.ServiceUnavailable error -> Unavailable error.message
+```
+
+Look at `OutOfCoverage`. It isn't a string I searched an error message for. It's a case of the generated `DiagnosticCode` union, so the engine's knowledge of where its data starts arrives in my program as a type.
+
+The rest prints the verdicts and calls the API:
+
+```fsharp
+let show take verdict =
+    let label, why =
+        match verdict with
+        | Right why -> "RIGHT", why
+        | Wrong why -> "WRONG", why
+        | Unknowable why -> "CAN'T KNOW", why
+        | BadTest why -> "BAD TEST", why
+        | Unavailable why -> "NO ANSWER", why
+    printfn "%-10s  %s\n            %s" label take.Says why
+
+let run () = task {
+    let env = Environment.GetEnvironmentVariable
+    use http = new HttpClient(BaseAddress = Uri(env "TOPSPIN_API" + "/"))
+    let client = SdkClient http
+
+    // Trade the API key for a bearer token
+    match! client.CreateToken(TokenRequest.Create(env "TOPSPIN_CLIENT_ID", env "TOPSPIN_CLIENT_SECRET")) with
+    | CreateToken.OK token ->
+        http.DefaultRequestHeaders.Authorization <-
+            AuthenticationHeaderValue("Bearer", token.accessToken)
+
+        // Ask everything at once, then judge each answer
+        let! answers =
+            takes
+            |> List.map (fun take -> client.RunQuery(QueryRequest.Create take.Query))
+            |> Task.WhenAll
+        let verdicts = List.map2 judge takes (List.ofArray answers)
+        List.iter2 show takes verdicts
+
+        // A wrong take is a result. A broken test is a failure.
+        let broken = verdicts |> List.exists (function BadTest _ | Unavailable _ -> true | _ -> false)
+        return if broken then 1 else 0
+    | other ->
+        eprintfn "%A" other
+        return 1
+}
+
+exit (run().GetAwaiter().GetResult())
+```
+
+## The results
+
+```
+RIGHT       Drake Maye was 2025's most efficient passer
+            Drake Maye 0.31, Matthew Stafford 0.24, Jordan Love 0.24
+WRONG       It was the best accurate-and-efficient season since 2018
+            Drew Brees 98.85, Dak Prescott 97.62, Drew Brees 97.44
+WRONG       Derrick Henry gained the most yards over expected in 2025
+            James Cook 338.46, Derrick Henry 320.51, Bijan Robinson 260.72
+RIGHT       Jameson Williams had 2025's worst drop rate
+            Jameson Williams 0.12, Brian Thomas Jr. 0.11, Jerry Jeudy 0.09
+WRONG       Running on first down beat passing in 2025
+            run -0.05, pass 0.09
+CAN'T KNOW  Peyton Manning led 2003 in completions over expected
+            cpoe has no data for 2003 — it starts in 2006
+BAD TEST    Justin Herbert was 2025's most pressured quarterback
+            nfl.quarterbacks has no field "presure_pct" — did you mean pressure_pct, pressures?
+```
+
+(Brees appears twice in the second take: 2018 and 2019.)
+
+Look at the last two. A pass/fail test would have called both of them wrong. One is a question the data can't answer, and the other is my typo, complete with a suggested fix. Neither says anything about Manning or Herbert.
+
+Only the typo makes the program exit with an error, because a wrong take is a result and a broken test is a failure. Put it on a schedule and change 2025 to the current season, and your takes get checked every week.
+
+## Let's break it
+
+A typed client should prove itself when something changes, so I tried it.
+
+**I forgot a case.** I deleted `ServiceUnavailable` from `judge`:
+
+```
+warning FS0025: Incomplete pattern matches on this expression.
+For example, the value 'ServiceUnavailable (_)' may indicate a case
+not covered by the pattern(s).
+```
+
+Build with `-warnaserror` and it won't compile.
+
+**The API changed.** I renamed `stringValue` to `text` in the OpenAPI document and regenerated:
+
+```
+Program.fs(13,38): error FS0039: The type 'Cell' does not define a field,
+constructor, or member named 'stringValue'.
+```
+
+The compiler gave me the line and column, and nothing ran. An untyped client would have found out at runtime, possibly as a blank.
+
+There's a limit: queries are still strings, so F# can't check them. The API can, which is how it caught `presure_pct`. The compiler checks my program, topspin checks my question, and the types carry the result between them.
+
+## Couldn't I do this in R?
+
+You could. [nflreadr](https://nflreadr.nflverse.com/) has the underlying data, R is excellent at analysis, and topspin's own NFL pipeline uses it. Some of its loaders refuse seasons they don't cover. For one question, I'd reach for R too.
+
+But every script has to rediscover what the data means. When I built a three-source quarterback table in R, Joe Flacco showed up three times in 2025, once each for Cleveland, Cincinnati and his total. Nothing failed. It was a plausible table with a wrong row count, and the next script is another chance to make that mistake.
+
+topspin can be wrong too. The difference is that a bug there gets fixed once, for every question, instead of in whichever script I happen to notice it.
+
+R is a great way to build a dataset. topspin is a way to stop rebuilding it, and F# is a way to build something on top of it that knows what it doesn't know.
+
+So the next time someone tells you Peyton led the league in 2003, you have an answer: `CAN'T KNOW`.
