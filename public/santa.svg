@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Low-poly santa, Material palette. Used for Advent of Code. -->
+  <!-- hat -->
+  <polygon points="14,28 30,8 26,28" fill="#EF5350" stroke="#EF5350" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="26,28 30,8 42,16" fill="#E53935" stroke="#E53935" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="26,28 42,16 50,28" fill="#C62828" stroke="#C62828" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="30,8 47,8 42,16" fill="#D32F2F" stroke="#D32F2F" stroke-width="0.4" stroke-linejoin="round"/>
+  <!-- pom-pom -->
+  <polygon points="49,3 54,6 49,9" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="54,6 54,12 49,9" fill="#ECEFF1" stroke="#ECEFF1" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="54,12 49,15 49,9" fill="#CFD8DC" stroke="#CFD8DC" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="49,15 44,12 49,9" fill="#ECEFF1" stroke="#ECEFF1" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="44,12 44,6 49,9" fill="#FAFAFA" stroke="#FAFAFA" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="44,6 49,3 49,9" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.4" stroke-linejoin="round"/>
+  <!-- face -->
+  <polygon points="15,34 32,34 18,44" fill="#FFCCBC" stroke="#FFCCBC" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="32,34 32,44 18,44" fill="#FFC1AC" stroke="#FFC1AC" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="32,34 46,44 32,44" fill="#FFB59C" stroke="#FFB59C" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="32,34 49,34 46,44" fill="#FFAB91" stroke="#FFAB91" stroke-width="0.4" stroke-linejoin="round"/>
+  <!-- eyes -->
+  <polygon points="25,36 27,38 25,40 23,38" fill="#37474F" stroke="#37474F" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="39,36 41,38 39,40 37,38" fill="#37474F" stroke="#37474F" stroke-width="0.4" stroke-linejoin="round"/>
+  <!-- beard -->
+  <polygon points="14,36 18,44 16,50" fill="#ECEFF1" stroke="#ECEFF1" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="16,50 18,44 24,58" fill="#FAFAFA" stroke="#FAFAFA" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="18,44 32,46 24,58" fill="#ECEFF1" stroke="#ECEFF1" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="24,58 32,46 32,62" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="32,46 40,58 32,62" fill="#ECEFF1" stroke="#ECEFF1" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="32,46 46,44 40,58" fill="#CFD8DC" stroke="#CFD8DC" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="46,44 48,50 40,58" fill="#E0E6EA" stroke="#E0E6EA" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="50,36 48,50 46,44" fill="#CFD8DC" stroke="#CFD8DC" stroke-width="0.4" stroke-linejoin="round"/>
+  <!-- mustache -->
+  <polygon points="22,44 32,41 32,45 27,47" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="42,44 32,41 32,45 37,47" fill="#ECEFF1" stroke="#ECEFF1" stroke-width="0.4" stroke-linejoin="round"/>
+  <!-- nose -->
+  <polygon points="32,38 35,41 32,43" fill="#FF8A65" stroke="#FF8A65" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="32,38 29,41 32,43" fill="#FF7043" stroke="#FF7043" stroke-width="0.4" stroke-linejoin="round"/>
+  <!-- hat trim -->
+  <polygon points="11,27 32,27 10,34" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="32,27 32,34 10,34" fill="#F5F5F5" stroke="#F5F5F5" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="32,27 53,27 32,34" fill="#ECEFF1" stroke="#ECEFF1" stroke-width="0.4" stroke-linejoin="round"/>
+  <polygon points="53,27 54,34 32,34" fill="#E0E0E0" stroke="#E0E0E0" stroke-width="0.4" stroke-linejoin="round"/>
+</svg>

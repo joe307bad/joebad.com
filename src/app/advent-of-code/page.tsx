@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Main } from "@/components/Main";
 import { SectionHeading } from "@/components/SectionHeading";
 import { format } from "date-fns";
@@ -60,7 +61,17 @@ export default function AdventOfCodePage() {
       isPage
       activePage="advent-of-code"
     >
-      <SectionHeading>advent of code</SectionHeading>
+      <SectionHeading>
+        advent of code{" "}
+        <Image
+          src="/santa.svg"
+          alt=""
+          width={20}
+          height={20}
+          unoptimized
+          className="inline-block align-text-bottom"
+        />
+      </SectionHeading>
       <div className="flex flex-col gap-6">
         {years.map(([year, solutions]) => (
           <section key={year}>

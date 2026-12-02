@@ -1,13 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createCanvas, loadImage, registerFont } from 'canvas';
+import { createCanvas, loadImage, Image } from 'canvas';
 import matter from 'gray-matter';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const CONTENT_DIR = path.join(__dirname, '../src/content/post');
+const AOC_CONTENT_DIR = path.join(__dirname, '../src/content/advent-of-code');
+const SANTA_PATH = path.join(__dirname, '../public/santa.svg');
 const OUTPUT_DIR = path.join(__dirname, '../public/og');
 const LOGO_PATH = path.join(__dirname, '../public/joe-small.png');
 
@@ -20,7 +22,19 @@ if (!fs.existsSync(OUTPUT_DIR)) {
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 }
 
-async function generateOgImage(postData, outputPath) {
+// Rasterize an SVG at the size it will be drawn so it stays crisp.
+function loadSvg(svgPath, size) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.width = size;
+    img.height = size;
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = fs.readFileSync(svgPath);
+  });
+}
+
+async function generateOgImage(postData, outputPath, { icon } = {}) {
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext('2d');
 
@@ -76,6 +90,13 @@ async function generateOgImage(postData, outputPath) {
     ctx.drawImage(logo, logoX, logoY, logoWidth, logoHeight);
   } catch (error) {
     console.warn('Could not load logo:', error.message);
+  }
+
+  // Optional icon in the top right, above the logo
+  if (icon) {
+    const size = 90;
+    const img = await loadSvg(icon, size);
+    ctx.drawImage(img, WIDTH - size - 18, 22, size, size);
   }
 
   // Save the image
@@ -139,6 +160,51 @@ async function main() {
   }
 
   console.log(`\n✅ Generated ${files.length} OG images in ${OUTPUT_DIR}`);
+
+  await generateAdventOfCodeImages();
+}
+
+// public/og/advent-of-code/<year>/<slug>.png, with the santa icon
+async function generateAdventOfCodeImages() {
+  if (!fs.existsSync(AOC_CONTENT_DIR)) return;
+
+  console.log('\n🎅 Generating OG images for Advent of Code solutions...\n');
+
+  const years = fs
+    .readdirSync(AOC_CONTENT_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+
+  let count = 0;
+  for (const year of years) {
+    const outDir = path.join(OUTPUT_DIR, 'advent-of-code', year);
+    fs.mkdirSync(outDir, { recursive: true });
+
+    const files = fs
+      .readdirSync(path.join(AOC_CONTENT_DIR, year))
+      .filter((file) => file.endsWith('.mdx'));
+
+    for (const file of files) {
+      const raw = fs.readFileSync(path.join(AOC_CONTENT_DIR, year, file), 'utf-8');
+      const { data } = matter(raw);
+      const slug = file.replace('.mdx', '');
+
+      console.log(`Generating: advent-of-code/${year}/${slug}.png`);
+
+      await generateOgImage(
+        {
+          title: `Advent of Code ${year}, Day ${data.day}: ${data.title}`,
+          subTitle: data.language ? `A solution in ${data.language}` : '',
+          publishedAt: data.publishedAt || new Date().toISOString(),
+        },
+        path.join(outDir, `${slug}.png`),
+        { icon: SANTA_PATH }
+      );
+      count++;
+    }
+  }
+
+  console.log(`\n✅ Generated ${count} Advent of Code OG images`);
 }
 
 main().catch((error) => {

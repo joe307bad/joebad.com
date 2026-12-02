@@ -16,6 +16,13 @@ export type Solution = {
   content: string;
 };
 
+// gray-matter reads `2026-12-01` as UTC midnight, which formats as the
+// previous day west of UTC. Keep the calendar date in the local timezone.
+function asLocalDate(value: Date | string): Date {
+  const d = new Date(value);
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
 export function getSolutions(): Solution[] {
   if (!fs.existsSync(contentDir)) return [];
 
@@ -36,7 +43,7 @@ export function getSolutions(): Solution[] {
             day: data.day,
             puzzleUrl: data.puzzleUrl,
             language: data.language,
-            publishedAt: data.publishedAt,
+            publishedAt: asLocalDate(data.publishedAt),
             content,
           };
         }),
