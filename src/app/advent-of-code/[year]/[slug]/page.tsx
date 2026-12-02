@@ -80,7 +80,8 @@ export default async function SolutionPage({ params }: { params: Params }) {
               </time>
               {solution.language ? ` in ${solution.language}` : ""}
               {"  "}//{"  "}Written by <Link href="/cv">Joe Badaczewski</Link>
-              {"  "}//{"  "}
+            </p>
+            <p className="text-sm text-(--color-text) font-mono">
               <a href={solution.puzzleUrl} target="_blank" rel="noreferrer">
                 read the puzzle
               </a>
