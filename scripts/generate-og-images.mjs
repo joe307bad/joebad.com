@@ -34,50 +34,73 @@ function loadSvg(svgPath, size) {
   });
 }
 
-async function generateOgImage(postData, outputPath, { icon } = {}) {
+// Defaults reproduce the original post images exactly.
+const DEFAULT_THEME = {
+  background: '#000000',
+  title: '#ffffff',
+  subTitle: '#cccccc',
+  date: '#999999',
+  logoColor: null, // null keeps the logo's own colors
+  padding: 25,
+};
+
+// Recolor every opaque pixel of an image, keeping its alpha.
+function tint(img, width, height, color) {
+  const c = createCanvas(Math.ceil(width), Math.ceil(height));
+  const cx = c.getContext('2d');
+  cx.drawImage(img, 0, 0, width, height);
+  cx.globalCompositeOperation = 'source-in';
+  cx.fillStyle = color;
+  cx.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+async function generateOgImage(postData, outputPath, { icon, theme: overrides } = {}) {
+  const theme = { ...DEFAULT_THEME, ...overrides };
+  const pad = theme.padding;
+  const iconSize = 90;
+
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext('2d');
 
-  // Background - black
-  ctx.fillStyle = '#000000';
+  // Background
+  ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // White text color
-  ctx.fillStyle = '#ffffff';
-
   // Title - bold monospace font (scaled down for smaller image)
+  ctx.fillStyle = theme.title;
   ctx.font = 'bold 20px Monaco, "Consolas", "Liberation Mono", monospace';
   ctx.textAlign = 'left';
 
-  // Narrower text width
-  const textMaxWidth = WIDTH - 120;
+  // Keep text clear of the icon when there is one
+  const textMaxWidth = icon ? WIDTH - pad * 2 - iconSize - 10 : WIDTH - 120;
   const titleLines = wrapText(ctx, postData.title, textMaxWidth, 20);
-  let y = 40;
+  let y = pad + 15;
 
   titleLines.forEach((line) => {
-    ctx.fillText(line, 25, y);
+    ctx.fillText(line, pad, y);
     y += 25;
   });
 
-  // Subtitle - lighter gray
+  // Subtitle
   if (postData.subTitle) {
     ctx.font = '14px Monaco, "Consolas", "Liberation Mono", monospace';
-    ctx.fillStyle = '#cccccc';
+    ctx.fillStyle = theme.subTitle;
 
     const subtitleLines = wrapText(ctx, postData.subTitle, textMaxWidth, 14);
     y += 8;
 
     subtitleLines.forEach((line) => {
-      ctx.fillText(line, 25, y);
+      ctx.fillText(line, pad, y);
       y += 17;
     });
   }
 
-  // Date - right under subtitle, lighter color
+  // Date - right under subtitle
   ctx.font = '12px Monaco, "Consolas", "Liberation Mono", monospace';
-  ctx.fillStyle = '#999999';
+  ctx.fillStyle = theme.date;
   y += 12; // Add some space after subtitle
-  ctx.fillText(formatDate(postData.publishedAt), 25, y);
+  ctx.fillText(formatDate(postData.publishedAt), pad, y);
 
   // Logo in bottom right - scaled down for smaller image
   try {
@@ -85,18 +108,20 @@ async function generateOgImage(postData, outputPath, { icon } = {}) {
     const logoHeight = 35;
     const aspectRatio = logo.width / logo.height;
     const logoWidth = logoHeight * aspectRatio;
-    const logoX = WIDTH - logoWidth - 25; // Position from right edge
-    const logoY = HEIGHT - logoHeight - 20; // Bottom spacing
-    ctx.drawImage(logo, logoX, logoY, logoWidth, logoHeight);
+    const logoX = WIDTH - logoWidth - pad; // Position from right edge
+    const logoY = HEIGHT - logoHeight - (pad - 5); // Bottom spacing
+    const source = theme.logoColor
+      ? tint(logo, logoWidth, logoHeight, theme.logoColor)
+      : logo;
+    ctx.drawImage(source, logoX, logoY, logoWidth, logoHeight);
   } catch (error) {
     console.warn('Could not load logo:', error.message);
   }
 
   // Optional icon in the top right, above the logo
   if (icon) {
-    const size = 90;
-    const img = await loadSvg(icon, size);
-    ctx.drawImage(img, WIDTH - size - 18, 22, size, size);
+    const img = await loadSvg(icon, iconSize);
+    ctx.drawImage(img, WIDTH - iconSize - (pad - 7), pad - 3, iconSize, iconSize);
   }
 
   // Save the image
@@ -164,6 +189,14 @@ async function main() {
   await generateAdventOfCodeImages();
 }
 
+const ADVENT_OF_CODE_THEME = {
+  background: '#0047AB', // cobalt
+  subTitle: '#dbe5f5',
+  date: '#a9bde0',
+  logoColor: '#66BB6A', // Material green 400
+  padding: 40,
+};
+
 // public/og/advent-of-code/<year>/<slug>.png, with the santa icon
 async function generateAdventOfCodeImages() {
   if (!fs.existsSync(AOC_CONTENT_DIR)) return;
@@ -198,7 +231,7 @@ async function generateAdventOfCodeImages() {
           publishedAt: data.publishedAt || new Date().toISOString(),
         },
         path.join(outDir, `${slug}.png`),
-        { icon: SANTA_PATH }
+        { icon: SANTA_PATH, theme: ADVENT_OF_CODE_THEME }
       );
       count++;
     }
