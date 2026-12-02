@@ -47,6 +47,10 @@ const DEFAULT_THEME = {
   bold: false, // bold subtitle and date too
   font: 'Monaco, "Consolas", "Liberation Mono", monospace',
   titleStroke: 0, // extra weight beyond the font's bold, in px
+  // Extra space above the subtitle and the date; null keeps the
+  // original spacing, which scales with font size.
+  subTitleGap: null,
+  dateGap: null,
   // Extra tinted logo copies drawn behind the main one:
   // [{ color, opacity, dx, dy }], offsets relative to the main logo.
   logoEchoes: [],
@@ -102,7 +106,7 @@ async function generateOgImage(postData, outputPath, { icon, theme: overrides } 
     ctx.fillStyle = theme.subTitle;
 
     const subtitleLines = wrapText(ctx, postData.subTitle, textMaxWidth, theme.subTitleSize);
-    y += Math.round(theme.subTitleSize * 0.57);
+    y += theme.subTitleGap ?? Math.round(theme.subTitleSize * 0.57);
 
     subtitleLines.forEach((line) => {
       ctx.fillText(line, pad, y);
@@ -113,7 +117,7 @@ async function generateOgImage(postData, outputPath, { icon, theme: overrides } 
   // Date - right under subtitle
   ctx.font = `${weight}${theme.dateSize}px ${FONT}`;
   ctx.fillStyle = theme.date;
-  y += theme.dateSize; // Add some space after subtitle
+  y += theme.dateGap ?? theme.dateSize; // Add some space after subtitle
   ctx.fillText(formatDate(postData.publishedAt), pad, y);
 
   // Logo in bottom right - scaled down for smaller image
@@ -225,6 +229,8 @@ const ADVENT_OF_CODE_THEME = {
   dateSize: 15,
   bold: true,
   titleStroke: 1.2,
+  subTitleGap: 0,
+  dateGap: 4,
   // Nearly on top of the main logo, nudged a pixel or two for a
   // misregistered-print look.
   logoEchoes: [
