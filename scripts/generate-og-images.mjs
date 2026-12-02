@@ -226,8 +226,8 @@ async function generateAdventOfCodeImages() {
 
       await generateOgImage(
         {
-          title: `Advent of Code ${year}, Day ${data.day}: ${data.title}`,
-          subTitle: data.language ? `A solution in ${data.language}` : '',
+          title: data.language ? `Advent of Code in ${data.language}` : 'Advent of Code',
+          subTitle: `Day ${data.day}: ${data.title}`,
           publishedAt: data.publishedAt || new Date().toISOString(),
         },
         path.join(outDir, `${slug}.png`),
