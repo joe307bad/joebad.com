@@ -1,0 +1,33 @@
+---
+title: Dusty Shed
+day: 1
+publishedAt: 2026-12-01
+language: F#
+puzzleUrl: https://adventofcode.com/2026/day/1
+---
+
+## Part 1
+
+The input is a list of container IDs. Find the three IDs that show up most often and multiply them together.
+
+`List.countBy` turns the list into `(id, count)` pairs. Sort those by count, keep the top three, drop the counts, and multiply what's left.
+
+```fsharp
+let ids = [
+    114
+    493
+    587
+    994
+    473
+    // ...the rest of the puzzle input
+]
+
+printf "%A\n" (
+    ids
+    |> List.countBy id
+    |> List.sortByDescending snd
+    |> List.take 3
+    |> List.map fst
+    |> List.reduce (*)
+)
+```

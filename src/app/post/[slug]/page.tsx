@@ -12,15 +12,9 @@ import { EnhancedChart } from "@/components/EnhancedChart";
 import { EnhancedScatterPlot } from "@/components/EnhancedScatterPlot";
 import { format } from "date-fns";
 import { Main } from "@/components/Main";
-import remarkGfm from "remark-gfm";
 import "../../page.css";
-import rehypeSlug from "rehype-slug";
-import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import remarkSubSuper from "remark-supersub";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-import rehypeShiki from "@shikijs/rehype";
 import "katex/dist/katex.min.css";
+import { mdxOptions } from "@/lib/mdxOptions";
 import { Sticky } from "@/components/Sticky";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { WeeklyPerformanceChart } from "@/components/02-fantasy-breakout-charts";
@@ -217,39 +211,7 @@ export default async function PostPage({
                 FastbreakArchitectureFlow,
                 NumberLabel
               }}
-              options={{
-                mdxOptions: {
-                  remarkPlugins: [remarkGfm, remarkSubSuper, remarkMath],
-                  rehypePlugins: [
-                    rehypeSlug,
-                    rehypeKatex,
-                    [
-                      rehypeShiki,
-                      {
-                        themes: {
-                          light: "github-light-high-contrast",
-                          dark: "github-dark-high-contrast",
-                        },
-                        // Emit only CSS variables; page.css picks the theme.
-                        defaultColor: false,
-                        langs: ["fsharp", "bash", "sql"],
-                        // Other languages load when a post first uses them.
-                        lazy: true,
-                        fallbackLanguage: "text",
-                        defaultLanguage: "text",
-                        addLanguageClass: true,
-                      },
-                    ],
-                    [
-                      rehypeAutolinkHeadings,
-                      {
-                        behavior: "prepend",
-                        content: [{ type: "text", value: "# " }],
-                      },
-                    ],
-                  ],
-                },
-              }}
+              options={{ mdxOptions }}
             />
           </div>
         </article>
