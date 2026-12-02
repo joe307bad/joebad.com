@@ -225,11 +225,12 @@ const ADVENT_OF_CODE_THEME = {
   dateSize: 15,
   bold: true,
   titleStroke: 1.2,
-  // Staggered up and to the left, fading as they go back.
+  // Nearly on top of the main logo, nudged a pixel or two for a
+  // misregistered-print look.
   logoEchoes: [
-    { color: '#E53935', opacity: 0.3, dx: -84, dy: -72 },
-    { color: '#439775', opacity: 0.45, dx: -56, dy: -48 },
-    { color: '#E53935', opacity: 0.7, dx: -28, dy: -24 },
+    { color: '#E53935', opacity: 0.6, dx: -2, dy: -2 },
+    { color: '#6FCF97', opacity: 0.5, dx: 2, dy: 1 },
+    { color: '#C62828', opacity: 0.45, dx: 1, dy: -1 },
   ],
   // Monaco has no bold face; Menlo does.
   font: 'Menlo, Monaco, "Consolas", "Liberation Mono", monospace',
