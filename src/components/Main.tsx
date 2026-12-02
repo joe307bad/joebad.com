@@ -52,11 +52,17 @@ export function Main(props: {
       ? "  Welcome, my name is Joe Badaczewski"
       : props.title;
 
-  const isHome = props.activePage === "index";
-  const isCv = props.activePage === "cv";
-  const isAdventOfCode = props.activePage === "advent-of-code";
-  // Blog posts pass their slug, so anything else counts as the blog.
-  const isBlog = !isHome && !isCv && !isAdventOfCode;
+  const [isHome, isCv, isBlog] = (() => {
+    if (props.activePage === "index") {
+      return [true, false, false];
+    }
+
+    if (props.activePage === "cv") {
+      return [false, true, false];
+    }
+
+    return [false, false, true];
+  })();
 
   const id = props.isPage ? "page" : "";
 
@@ -103,17 +109,6 @@ export function Main(props: {
               </Link>
               <div className="text-(--color-primary-500)">
                 {isBlog ? "•" : ""}
-              </div>
-            </div>
-            <div className="flex flex-col items-center">
-              <Link
-                href="/advent-of-code"
-                className="border-b-2 border-(--color-secondary-500) whitespace-nowrap"
-              >
-                advent of code
-              </Link>
-              <div className="text-(--color-primary-500)">
-                {isAdventOfCode ? "•" : ""}
               </div>
             </div>
             <div className="flex flex-col items-center">

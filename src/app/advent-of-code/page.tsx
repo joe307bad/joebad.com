@@ -61,7 +61,6 @@ export default function AdventOfCodePage() {
       activePage="advent-of-code"
     >
       <SectionHeading>advent of code</SectionHeading>
-      <h2>Advent of Code solutions by Joe Badaczewski</h2>
       <div className="flex flex-col gap-6">
         {years.map(([year, solutions]) => (
           <section key={year}>
