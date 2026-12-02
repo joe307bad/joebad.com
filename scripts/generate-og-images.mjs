@@ -9,7 +9,6 @@ const __dirname = path.dirname(__filename);
 
 const CONTENT_DIR = path.join(__dirname, '../src/content/post');
 const AOC_CONTENT_DIR = path.join(__dirname, '../src/content/advent-of-code');
-const SANTA_PATH = path.join(__dirname, '../public/santa.svg');
 const OUTPUT_DIR = path.join(__dirname, '../public/og');
 const LOGO_PATH = path.join(__dirname, '../public/joe-small.png');
 
@@ -47,6 +46,10 @@ const DEFAULT_THEME = {
   dateSize: 12,
   bold: false, // bold subtitle and date too
   font: 'Monaco, "Consolas", "Liberation Mono", monospace',
+  titleStroke: 0, // extra weight beyond the font's bold, in px
+  // Extra tinted logo copies drawn behind the main one:
+  // [{ color, opacity, dx, dy }], offsets relative to the main logo.
+  logoEchoes: [],
 };
 
 // Recolor every opaque pixel of an image, keeping its alpha.
@@ -84,8 +87,12 @@ async function generateOgImage(postData, outputPath, { icon, theme: overrides } 
   const titleLines = wrapText(ctx, postData.title, textMaxWidth, theme.titleSize);
   let y = pad + theme.titleSize - 5;
 
+  ctx.strokeStyle = theme.title;
+  ctx.lineWidth = theme.titleStroke;
+  ctx.lineJoin = 'round';
   titleLines.forEach((line) => {
     ctx.fillText(line, pad, y);
+    if (theme.titleStroke) ctx.strokeText(line, pad, y);
     y += Math.round(theme.titleSize * 1.25);
   });
 
@@ -117,6 +124,17 @@ async function generateOgImage(postData, outputPath, { icon, theme: overrides } 
     const logoWidth = logoHeight * aspectRatio;
     const logoX = WIDTH - logoWidth - pad; // Position from right edge
     const logoY = HEIGHT - logoHeight - (pad - 5); // Bottom spacing
+    for (const echo of theme.logoEchoes) {
+      ctx.globalAlpha = echo.opacity;
+      ctx.drawImage(
+        tint(logo, logoWidth, logoHeight, echo.color),
+        logoX + echo.dx,
+        logoY + echo.dy,
+        logoWidth,
+        logoHeight
+      );
+    }
+    ctx.globalAlpha = 1;
     const source = theme.logoColor
       ? tint(logo, logoWidth, logoHeight, theme.logoColor)
       : logo;
@@ -206,11 +224,18 @@ const ADVENT_OF_CODE_THEME = {
   subTitleSize: 20,
   dateSize: 15,
   bold: true,
+  titleStroke: 1.2,
+  // Staggered up and to the left, fading as they go back.
+  logoEchoes: [
+    { color: '#E53935', opacity: 0.3, dx: -84, dy: -72 },
+    { color: '#439775', opacity: 0.45, dx: -56, dy: -48 },
+    { color: '#E53935', opacity: 0.7, dx: -28, dy: -24 },
+  ],
   // Monaco has no bold face; Menlo does.
   font: 'Menlo, Monaco, "Consolas", "Liberation Mono", monospace',
 };
 
-// public/og/advent-of-code/<year>/<slug>.png, with the santa icon
+// public/og/advent-of-code/<year>/<slug>.png
 async function generateAdventOfCodeImages() {
   if (!fs.existsSync(AOC_CONTENT_DIR)) return;
 
@@ -244,7 +269,7 @@ async function generateAdventOfCodeImages() {
           publishedAt: data.publishedAt || new Date().toISOString(),
         },
         path.join(outDir, `${slug}.png`),
-        { icon: SANTA_PATH, theme: ADVENT_OF_CODE_THEME }
+        { theme: ADVENT_OF_CODE_THEME }
       );
       count++;
     }
