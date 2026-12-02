@@ -79,6 +79,7 @@ export default async function SolutionPage({ params }: { params: Params }) {
                 {format(solution.publishedAt, "EEEE, MMMM dd, yyyy")}
               </time>
               {solution.language ? ` in ${solution.language}` : ""}
+              {"  "}//{"  "}Written by <Link href="/cv">Joe Badaczewski</Link>
               {"  "}//{"  "}
               <a href={solution.puzzleUrl} target="_blank" rel="noreferrer">
                 read the puzzle
