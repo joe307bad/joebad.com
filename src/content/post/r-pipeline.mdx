@@ -46,7 +46,7 @@ This registry concept creates a rudimentary, offline-first mobile application. O
 
 As stated above, the chart registry is a set of rows in DynamoDB. Those rows are retrieved using a Lambda function that serves a single GET request. Each chart meta data adheres to this schema:
 
-```
+```typescript
 interface RegistryItem { 
   file_key: string // a unique name for the chart e.g. dev/nhl__team_efficiency.json
   interval: daily | weekly // when does this chart get regenerated
@@ -61,7 +61,7 @@ This endpoint is one part of the system that we don't want to cache. Everytime a
 
 After the client application parses the chart registry and determines which charts to download, <span id="2"><NumberLabel number={2} href="#the-fastbreak-architecture" /></span> the application will make seperate parallel requests to an S3 bucket (served behind a CloudFront proxy). This bucket stores all of the JSON files representing each chart. The data is then cached client-side using a [cross platform Settings library](https://github.com/russhwolf/multiplatform-settings). Here is the basic structure for each chart's JSON file:
 
-```
+```typescript
 // Base interface that all charts implement
 interface Chart {
   sport: "NFL" | "NBA" | "MLB" | "NHL"

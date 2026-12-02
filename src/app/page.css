@@ -49,6 +49,35 @@
       margin-bottom: 20px;
     }
 
+  /* Code blocks: shiki sets --shiki-light / --shiki-dark on each token */
+  pre {
+    padding: 1rem 1.25rem;
+    border: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent);
+    border-radius: 0.5rem;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    tab-size: 4;
+  }
+
+  pre code {
+    font-family: inherit;
+  }
+
+  .shiki,
+  .shiki span {
+    color: var(--shiki-light);
+  }
+
+  :not(pre) > code {
+    padding: 0.1em 0.35em;
+    border-radius: 0.25rem;
+    background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+    font-size: 0.9em;
+  }
+
   @media (max-width: 768px) {
     table {
       overflow-x: auto;
@@ -61,4 +90,9 @@
       max-width: 100%;
     }
   }
+}
+
+.dark #page .shiki,
+.dark #page .shiki span {
+  color: var(--shiki-dark);
 }

@@ -19,6 +19,7 @@ import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import remarkSubSuper from "remark-supersub";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import rehypeShiki from "@shikijs/rehype";
 import "katex/dist/katex.min.css";
 import { Sticky } from "@/components/Sticky";
 import { ScrollToHash } from "@/components/ScrollToHash";
@@ -222,6 +223,23 @@ export default async function PostPage({
                   rehypePlugins: [
                     rehypeSlug,
                     rehypeKatex,
+                    [
+                      rehypeShiki,
+                      {
+                        themes: {
+                          light: "github-light-high-contrast",
+                          dark: "github-dark-high-contrast",
+                        },
+                        // Emit only CSS variables; page.css picks the theme.
+                        defaultColor: false,
+                        langs: ["fsharp", "bash", "sql"],
+                        // Other languages load when a post first uses them.
+                        lazy: true,
+                        fallbackLanguage: "text",
+                        defaultLanguage: "text",
+                        addLanguageClass: true,
+                      },
+                    ],
                     [
                       rehypeAutolinkHeadings,
                       {
