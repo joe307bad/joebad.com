@@ -1,0 +1,48 @@
+---
+title: Fulminating Farmland
+day: 2
+publishedAt: 2026-12-02
+language: F#
+puzzleUrl: https://adventofcode.com/2026/day/2
+---
+
+## Part 1
+
+A robot follows a program of colored waypoints. The waypoints repeat in the order `r o y g b v`, and each letter in the program sends the robot forward to the next waypoint of that color. Starting from red, find the total distance traveled.
+
+`distanceToNextWaypoint` finds how many steps forward it is from current waypoint to the destination waypoint. If the colors are the same, we have to go to the next waypoint of the same color, so we walk the entire cycle of waypoints (`waypoints.Length`). If the current waypoint is further in the cycle than the destination waypoint, we walk to the end of the waypoints and then from the start of the cycle to the destination waypoint. `Option`s in F# force us to explicitly handle unknown waypoints.
+
+```fsharp
+let program = "ggyogrvoogvorryrvgogovvggrggogoo..." // the rest of the puzzle input
+
+let waypoints = "roygbv"
+
+let tryIndex (c: char) =
+    match waypoints.IndexOf c with
+    | -1 -> None
+    | d -> Some d
+
+let distanceToNextWaypoint start finish =
+    match tryIndex start, tryIndex finish with
+    | Some s, Some e ->
+        if s = e then Some waypoints.Length
+        elif s > e then Some(waypoints.Length - s + e)
+        else Some(e - s)
+    | _ -> None
+
+let mutable totalDistance = defaultArg (distanceToNextWaypoint 'r' program.[0]) 0
+
+for i in 0 .. program.Length - 1 do
+    let isEnd = program.Length - 1 = i
+
+    let nextWaypoint = if not isEnd then Some program.[i + 1] else None
+
+    let distance =
+        nextWaypoint
+        |> Option.bind (fun nw -> distanceToNextWaypoint program.[i] nw)
+        |> Option.defaultValue 0
+
+    totalDistance <- totalDistance + distance
+
+printf "%i\n" totalDistance
+```

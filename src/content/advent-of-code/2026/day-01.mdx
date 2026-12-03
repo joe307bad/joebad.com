@@ -31,3 +31,20 @@ printf "%A\n" (
     |> List.reduce (*)
 )
 ```
+
+## Part 2
+
+Same list, opposite end: find the three IDs that show up least often and multiply them.
+
+The only change is sorting ascending with `List.sortBy` instead of `List.sortByDescending`.
+
+```fsharp
+printf "%A\n" (
+    ids
+    |> List.countBy id
+    |> List.sortBy snd
+    |> List.take 3
+    |> List.map fst
+    |> List.reduce (*)
+)
+```
