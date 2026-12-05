@@ -10,27 +10,33 @@ puzzleUrl: https://adventofcode.com/2026/day/2
 
 A robot follows a program of colored waypoints. The waypoints repeat in the order `r o y g b v`, and each letter in the program sends the robot forward to the next waypoint of that color. Starting from red, find the total distance traveled.
 
-`distanceToNextWaypoint` finds how many steps forward it is from current waypoint to the destination waypoint. If the colors are the same, we have to go to the next waypoint of the same color, so we walk the entire cycle of waypoints (`waypoints.Length`). If the current waypoint is further in the cycle than the destination waypoint, we walk to the end of the waypoints and then from the start of the cycle to the destination waypoint. `Option`s in F# force us to explicitly handle unknown waypoints.
+`distanceToNextWaypoint` finds how many steps forward it is from current waypoint to the destination waypoint. If the colors are the same, we have to go to the next waypoint of the same color, so we walk the entire cycle of waypoints (`wp.Length`). If the current waypoint is further in the cycle than the destination waypoint, we walk to the end of the waypoints and then from the start of the cycle to the destination waypoint. `Option`s in F# force us to explicitly handle unknown waypoints.
+
+Both helpers take the waypoint cycle as a parameter so Part 2 can reuse them.
 
 ```fsharp
 let program = "ggyogrvoogvorryrvgogovvggrggogoo..." // the rest of the puzzle input
 
 let waypoints = "roygbv"
 
-let tryIndex (c: char) =
-    match waypoints.IndexOf c with
+let startingWaypoint = 'r'
+
+let tryIndex (wp: string) (c: char) =
+    match wp.IndexOf c with
     | -1 -> None
     | d -> Some d
 
-let distanceToNextWaypoint start finish =
-    match tryIndex start, tryIndex finish with
+let distanceToNextWaypoint (wp: string) start finish =
+    match tryIndex wp start, tryIndex wp finish with
     | Some s, Some e ->
-        if s = e then Some waypoints.Length
-        elif s > e then Some(waypoints.Length - s + e)
+        if s = e then Some wp.Length
+        elif s > e then Some(wp.Length - s + e)
         else Some(e - s)
     | _ -> None
 
-let mutable totalDistance = defaultArg (distanceToNextWaypoint 'r' program.[0]) 0
+let dist = distanceToNextWaypoint waypoints
+
+let mutable totalDistance = defaultArg (dist startingWaypoint program.[0]) 0
 
 for i in 0 .. program.Length - 1 do
     let isEnd = program.Length - 1 = i
@@ -39,10 +45,82 @@ for i in 0 .. program.Length - 1 do
 
     let distance =
         nextWaypoint
-        |> Option.bind (fun nw -> distanceToNextWaypoint program.[i] nw)
+        |> Option.bind (fun nw -> dist program.[i] nw)
         |> Option.defaultValue 0
 
     totalDistance <- totalDistance + distance
 
-printf "%i\n" totalDistance
+printf "Part 1: %i\n" totalDistance
+```
+
+## Part 2
+
+Now the instructions can be run in any order. Find the longest distance the robot could travel by rearranging the program.
+
+The order of the letters doesn't matter anymore, only how many of each color there are, so `List.countBy` turns the program into `(color, count)` pairs. The longest route walks the cycle *backwards*: every step from one color to the color just before it costs almost a full loop. So starting at red, we visit the colors in the order `r v b g y o`, wrapping the index around the end of the cycle.
+
+For each color with a count, we walk from the last color we visited to this one, then loop the full cycle once for each remaining instruction of the same color (`(v - 1) * wp.Length`). Red is special when it's first: we're already standing on it, so every red instruction costs a full loop. Colors that never appear in the program are skipped, and `lastWaypointWithValue` only moves when we actually stop somewhere.
+
+The examples from the puzzle are run as test cases alongside the real input.
+
+```fsharp
+let run (wp: string) program =
+    let dist = distanceToNextWaypoint wp
+    let mutable longDistance = 0
+    let offset = tryIndex wp startingWaypoint
+    let mutable lastWaypointWithValue = None
+
+    let groupedWaypoints =
+        program
+        |> Seq.toList
+        |> List.countBy id
+        |> List.sortByDescending snd
+
+    for i in 0 .. wp.Length - 1 do
+        let group =
+            offset
+            |> Option.map (fun o -> if o - i < 0 then wp.Length - i + o else o - i)
+            |> Option.map (fun o ->
+                let curr = wp.[o]
+
+                groupedWaypoints
+                |> List.tryFind (fun (k, v) -> k = curr)
+                |> Option.defaultValue (curr, 0))
+
+        match group with
+        | Some(k, v) when v = 0 -> ()
+        | Some(k, v) ->
+
+            let walkToWaypoint =
+                lastWaypointWithValue
+                |> Option.bind (fun last -> dist last k)
+                |> Option.defaultValue 0
+
+            if i = 0 && k = startingWaypoint then
+                longDistance <- longDistance + v * wp.Length
+            else
+                let loops = (v - 1) * wp.Length
+                longDistance <- longDistance + walkToWaypoint
+                longDistance <- longDistance + loops
+
+            lastWaypointWithValue <- Some k
+
+        | None -> ()
+
+    longDistance
+
+let cases =
+    [
+        ("vrvbvg", Some 33, fun result -> result = 33)
+        ("groovyyoyo", Some 55, fun result -> result = 55)
+        ("roygbvroygbvroygbv", Some 103, fun result -> result = 103)
+        (program, Some 5677, fun result -> result = 5677)
+    ]
+
+for (program, expected, expectedFn) in cases do
+    let longDistance = run waypoints program
+    let passed = expectedFn longDistance
+    printf "Part 2:"
+    printf "Expected: %A // Got: %A\n" expected longDistance
+    printf "passed: %A\n" passed
 ```
