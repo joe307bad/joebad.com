@@ -69,5 +69,36 @@ for tree in trees do
                 if isSquare potential then
                     squares <- [ rowCorner; colCorner; tree; finalCorner ] :: squares
 
-printf "%A\n" (squares |> List.map (fun c -> c |> List.sort) |> List.distinctBy List.sort).Length
+printf "Part 1: %A\n" (squares |> List.map (fun c -> c |> List.sort) |> List.distinctBy List.sort).Length
+```
+
+## Part 2
+
+Now the squares don't have to be grid-aligned. Count every square whose four corners are trees, including tilted ones.
+
+`findSquares` treats every ordered pair of trees `a` and `b` as one side of a square. Rotating the side vector `(dx, dy)` by 90 degrees gives `(-dy, dx)`, and adding that to `b` and `a` gives the other two corners, `c` and `d`. Putting the trees in a `Set` makes checking whether a tree is at `c` and `d` a quick lookup instead of a scan of the whole list.
+
+The same square gets found from each of its sides and in both directions, so sorting the corners and using `List.distinctBy` counts each one once. Each result also carries a flag saying whether the square is grid-aligned (`dx = 0 || dy = 0`), which tells the Part 1 squares apart from the tilted ones.
+
+```fsharp
+let findSquares (points: (int * int) list) =
+    let pts = List.distinct points
+    let lookup = Set.ofList pts
+
+    [
+        for a in pts do
+            for b in pts do
+                if a <> b then
+                    let (x1, y1), (x2, y2) = a, b
+                    let dx, dy = x2 - x1, y2 - y1
+                    let c = (x2 - dy, y2 + dx)
+                    let d = (x1 - dy, y1 + dx)
+
+                    if Set.contains c lookup && Set.contains d lookup then
+                        yield List.sort [ a; b; c; d ], (dx = 0 || dy = 0)
+    ]
+    |> List.distinctBy fst
+
+
+printf "Part 2: %A\n" (findSquares trees).Length
 ```
