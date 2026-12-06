@@ -1,0 +1,73 @@
+---
+title: Foggy Forest
+day: 3
+publishedAt: 2026-12-03
+language: F#
+puzzleUrl: https://adventofcode.com/2026/day/3
+---
+
+## Part 1
+
+The input is a map of a forest where each position is either a tree (`#`) or ground (`.`). Count how many times four trees sit exactly on the four corners of a grid-aligned square.
+
+First we walk the grid and collect the `(row, col)` of every tree.
+
+For each tree, `rowCorners` are the other trees in the same row and `colCorners` are the other trees in the same column. Any pair of one from each gives us three corners of a rectangle, and the fourth corner is at the row of the column corner and the column of the row corner. If there's a tree there too, we have a rectangle.
+
+`isSquare` checks whether that rectangle is actually a square. It collects the squared distances between every pair of the four points into a `Set`. A square only has two distinct distances, the side and the diagonal, and the diagonal squared is twice the side squared. Using squared distances keeps everything in integers.
+
+Every square gets found once from each of its four corners (and in different corner orders), so at the end we sort each square's corners and use `List.distinctBy` to count each one only once.
+
+```fsharp
+open System.IO
+
+let path = "day-3-forest"
+
+let lines = File.ReadAllLines path |> Array.filter (fun l -> l <> "")
+
+let mutable trees: (int * int) list = []
+let mutable squares: ((int * int) list) list = []
+
+for row in 0 .. lines.Length - 1 do
+    let line = lines.[row]
+
+    for col in 0 .. line.Length - 1 do
+        match line.[col] with
+        | '.' -> ()
+        | '#' -> trees <- (row, col) :: trees
+        | c -> ()
+
+let distSq (x1, y1) (x2, y2) = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)
+
+let isSquare (points: (int * int) list) =
+    let mutable dists = Set.empty
+
+    for i in 0..3 do
+        for j in i + 1 .. 3 do
+            dists <- dists.Add(distSq points.[i] points.[j])
+
+    if dists.Count <> 2 then
+        false
+    else
+        let side = Set.minElement dists
+        let diagonal = Set.maxElement dists
+        diagonal = 2 * side
+
+
+for tree in trees do
+    let rowCorners = trees |> List.filter (fun (x, y) -> x = fst tree && y <> snd tree)
+
+    let colCorners = trees |> List.filter (fun (x, y) -> y = snd tree && x <> fst tree)
+
+    for rowCorner in rowCorners do
+        for colCorner in colCorners do
+            let finalCorner = fst colCorner, snd rowCorner
+
+            if lines.[fst colCorner].[snd rowCorner] = '#' then
+                let potential = [ rowCorner; colCorner; tree; finalCorner ]
+
+                if isSquare potential then
+                    squares <- [ rowCorner; colCorner; tree; finalCorner ] :: squares
+
+printf "%A\n" (squares |> List.map (fun c -> c |> List.sort) |> List.distinctBy List.sort).Length
+```
