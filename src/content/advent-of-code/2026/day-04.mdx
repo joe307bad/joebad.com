@@ -1,0 +1,56 @@
+---
+title: Perilous Pier
+day: 4
+publishedAt: 2026-12-04
+language: F#
+puzzleUrl: https://adventofcode.com/2026/day/4
+---
+
+## Part 1
+
+Each line of the input is a damaged barcode made of colors (`r o y g b v`), with `?` wherever a color can't be read. A printer takes a list of color instructions and repeats it until the barcode is long enough. For each barcode, find the fewest instructions that reproduce every known color, then add them all up.
+
+If the instructions have length `k`, position `i` of the barcode is printed by instruction `i % k`. So `fits` checks whether a length `k` works: it starts with a pattern of `k` blanks (`?`) and walks the barcode. A `?` in the barcode matches anything. The first known color that lands on a pattern slot fills it in, and every later color on that slot has to match. If any color disagrees, `Seq.forall` stops early and that length doesn't work.
+
+`shortestPattern` tries lengths from 1 up and `Seq.find` returns the first one that fits. A length equal to the whole barcode always fits, and `max 1` covers an empty line, so there's always an answer. The examples from the puzzle are run as test cases before the real input.
+
+```fsharp
+open System.IO
+
+let fits (str: string) (k: int) =
+    let pattern = Array.create k '?'
+
+    str
+    |> Seq.indexed
+    |> Seq.forall (fun (i, color) ->
+        let patternEl = i % k
+
+        if color = '?' then
+            true // wildcard: always ok
+        elif pattern.[patternEl] = '?' then
+            // if the potential pattern element is still a ?, fill it with this color
+            pattern.[patternEl] <- color
+            true // first color for this slot
+        else
+            // if the pattern element exists but its a different color, we know this
+            // pattern length wont work, if its the same color we move to the next element
+            pattern.[patternEl] = color)
+
+let shortestPattern (str: string) = seq { 1 .. max 1 str.Length } |> Seq.find (fits str)
+
+let case = [ ("?rv", 2); ("o??v???y", 5); ("??bg?v??", 4); ("??b?????", 1); ("???", 1) ]
+
+let problem =
+    File.ReadLines("day-4-barcodes")
+    |> Seq.map (fun line -> line.Trim())
+    |> Seq.filter (fun line -> line <> "")
+    |> Seq.toList
+
+let getAnswer (barcodes: string list) = List.sumBy shortestPattern barcodes
+
+for (input, expected) in case do
+    printfn "%b" (shortestPattern input = expected)
+
+
+printf "%d\n" (getAnswer problem)
+```
