@@ -52,5 +52,17 @@ for (input, expected) in case do
     printfn "%b" (shortestPattern input = expected)
 
 
-printf "%d\n" (getAnswer problem)
+printf "Part 1: %d\n" (getAnswer problem)
+```
+
+## Part 2
+
+This time all the barcodes are joined end to end into one long barcode, and we need the fewest instructions to print the whole thing.
+
+Part 1 already does the hard work. `String.concat` glues the barcodes together, and `shortestPattern` finds the shortest instruction length that fits the combined barcode.
+
+```fsharp
+let longBarcode = String.concat "" problem
+
+printf "Part 2: %d\n" (shortestPattern longBarcode)
 ```
