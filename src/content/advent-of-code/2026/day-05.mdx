@@ -1,0 +1,187 @@
+---
+title: Rhythmic Factory
+day: 5
+publishedAt: 2026-12-05
+language: F#
+puzzleUrl: https://adventofcode.com/2026/day/5
+---
+
+## Part 1
+
+A fancy microwave starts at `0` and has a set of unusual buttons (the puzzle input):
+
+- `[A]` appends `A` to the display
+- `[*A]` multiplies by `A`
+- `[/A]` divides by `A`, rounded down
+- `[A->B]` replaces every `A` digit with `B`
+- `[oct]` replaces the value with its octal digits
+- `[bksp]` removes the rightmost digit
+
+Find the sum of every distinct number you can reach in at most three button presses.
+
+Each button string is parsed into a `Control` with active patterns, and `apply` does what that button does to a value. `getResult` is a breadth-first search. The *frontier* is the set of numbers reached on the last press. Each round, every button is pressed on every frontier number. Only numbers we haven't seen before go into the next frontier, and everything seen is summed at the end. Using `Set`s means each number is counted once, no matter how many ways there are to reach it.
+
+`getResult` also takes a `maxPresses` limit and a `shortCircuit` cap, so the same search can be run for Part 2 with no press limit and a ceiling on how large the display can get. Part 2 isn't solved yet, so those lines are still a work in progress.
+
+```fsharp
+// Regex lets us pull the numbers out of each button's text
+open System.Text.RegularExpressions
+
+// Active pattern that matches a replace button like "[1->9]"
+let (|ReplacePat|_|) (s: string) =
+    // Capture the digits before and after the "->"
+    let m = Regex.Match(s, @"^\[(\d+)->(\d+)\]$")
+
+    // If it matched, return both captured numbers as strings
+    if m.Success then
+        Some(m.Groups[1].Value, m.Groups[2].Value)
+    // Otherwise this isn't a replace button
+    else
+        None
+
+// Active pattern that matches a multiply button like "[*9]"
+let (|MultiplyPat|_|) (s: string) =
+    // Capture the digits after the "*"
+    let m = Regex.Match(s, @"^\[\*(\d+)\]$")
+
+    // Return the number if it matched, otherwise no match
+    if m.Success then Some(m.Groups[1].Value) else None
+
+// Active pattern that matches a divide button like "[/2]"
+let (|DividePat|_|) (s: string) =
+    // Capture the digits after the "/"
+    let m = Regex.Match(s, @"^\[/(\d+)\]$")
+
+    // Return the number if it matched, otherwise no match
+    if m.Success then Some(m.Groups[1].Value) else None
+
+// Active pattern that matches an append button like "[9]"
+let (|AppendPat|_|) (s: string) =
+    // Capture a number with nothing else around it
+    let m = Regex.Match(s, @"^\[(\d+)\]$")
+
+    // Return the number if it matched, otherwise no match
+    if m.Success then Some(m.Groups[1].Value) else None
+
+// Format the number in octal ("%o"), then read those digits back as a decimal int
+let toOctal (n: int) = sprintf "%o" n |> int
+
+// Every kind of button the microwave can have
+type Control =
+    // [A->B]: replace every digit A with B
+    | Replace of a: int * b: int
+    // [bksp]: remove the rightmost digit
+    | Backspace
+    // [*A]: multiply by A
+    | Multiply of a: int
+    // [A]: append A to the end
+    | Append of a: int
+    // [oct]: convert to octal digits
+    | Octal
+    // [/A]: divide by A, rounded down
+    | Divide of a: int
+
+// Turn a button's text into a Control
+let parse (s: string) : Control =
+    match s with
+    // The two buttons with no number are matched by their exact text
+    | "[bksp]" -> Backspace
+    | "[oct]" -> Octal
+    // The rest go through the active patterns, converting the captures to ints
+    | ReplacePat(a, b) -> Replace(int a, int b)
+    | DividePat(a) -> Divide(int a)
+    | MultiplyPat(a) -> Multiply(int a)
+    // AppendPat comes last since its regex is the plainest
+    | AppendPat(a) -> Append(int a)
+    // Anything else is a button we don't know about
+    | _ -> failwith $"Unknown control: {s}"
+
+// Press one button on the displayed value and return the new value
+let apply (control: Control) (value: int) =
+    match control with
+    // Swap the digits as text, then read it back as a number ("0" -> "8" gives 8)
+    | Replace(a, b) -> (string value).Replace(string a, string b) |> int
+    | Backspace ->
+        // Work with the value as text
+        let s = string value
+        // Slice off the last character
+        let backed = s[.. s.Length - 2]
+
+        // A single digit backspaces to nothing, which the display shows as 0
+        if backed = "" then 0 else backed |> int
+    // Replace the value with its octal digits
+    | Octal -> toOctal value
+    | Divide(a) ->
+        // Integer division already rounds down; floor makes that explicit
+        let v = float (value / a)
+        int (floor v)
+    // Plain multiplication
+    | Multiply(a) -> value * a
+    // Glue the digits on as text; "0" + "3" is "03", which reads back as 3
+    | Append(a) -> string value + string a |> int
+
+// Every sequence of k items picked from list (not used by the final solution)
+let rec sequences k list =
+    match k with
+    // There's exactly one sequence of length 0: the empty one
+    | 0 -> [ [] ]
+    | k ->
+        [
+            // Pick a first item...
+            for x in list do
+                // ...and put it in front of every shorter sequence
+                for rest in sequences (k - 1) list -> x :: rest
+        ]
+
+// Press every button once on a value and return all the results
+let step (shortCircuit: int option) (controls: Control list) (value: int) =
+    controls
+    |> List.map (fun c ->
+        // The value after pressing this button
+        let a = apply c value
+
+        match shortCircuit with
+        // With a cap set, a press that goes over it leaves the value where it was
+        | Some sc when a > sc -> value
+        // Otherwise keep the new value
+        | _ -> a)
+
+// Sum every distinct number reachable from 0
+let getResult (controls: Control list) (maxPresses: int option) (shortCircuit: int option) =
+    // k is the number of presses so far, frontier is what the last press reached,
+    // and seen is every number reached so far
+    let rec loop k frontier seen =
+        // Stop when there's nothing new to explore or we've used up the presses
+        if Set.isEmpty frontier || maxPresses = Some k then
+            seen
+        else
+            // Press every button on every frontier number and collect the results
+            let next = frontier |> Seq.collect (step shortCircuit controls) |> Set.ofSeq
+
+            // Only numbers we haven't reached before need exploring
+            let fresh = Set.difference next seen
+            // Go one press deeper, remembering the new numbers
+            loop (k + 1) fresh (Set.union seen fresh)
+
+    // Start with just 0 on the screen, then add up everything we reached
+    loop 0 (Set.singleton 0) (Set.singleton 0) |> Seq.sum
+
+// Each case is a set of buttons and the expected (Part 1, Part 2) answers
+let cases =
+    [
+        // The example from the puzzle
+        [ "[9]"; "[*9]"; "[/2]"; "[1->9]"; "[oct]"; "[bksp]" ], (4268, 35332647) // example
+        // The real puzzle input; Part 2's answer isn't known yet
+        [ "[1->9]"; "[0->7]"; "[bksp]"; "[*6]"; "[*9]"; "[9]"; "[2]"; "[oct]"; "[/3]" ], (23815, 0)
+    ]
+
+// Run every case
+for (controls, (exp1, exp2)) in cases do
+    // Parse the button text into Controls
+    let controls = controls |> List.map parse
+    // Part 1: at most 3 presses, no cap on the value
+    printfn "Part 1: %d (expected %d)" (getResult controls (Some 3) None) exp1
+    // Part 2 (work in progress): unlimited presses, values capped at 9999
+    printfn "Part 2: %d (expected %d)" (getResult controls None (Some 9999)) exp2
+
+// Note from a wrong Part 2 guess: higher than 37657484
