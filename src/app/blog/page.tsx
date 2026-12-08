@@ -6,7 +6,6 @@ import matter from "gray-matter";
 import "../page.css";
 import { format } from "date-fns";
 import { Post } from "@/types/Post";
-import Link from "next/link";
 
 async function getPosts(): Promise<Post[]> {
   const contentDir = path.join(process.cwd(), "src/content/post");
@@ -104,9 +103,6 @@ export default async function BlogPage() {
     <Main title="  Welcome, my name is Joe Badaczewski" isPage activePage="blog">
       <SectionHeading>posts</SectionHeading>
       <h2>Applied software research, a blog by Joe Badaczewski</h2>
-      <p className="font-mono">
-        Also see my <Link href="/advent-of-code">Advent of Code solutions</Link>.
-      </p>
       <div className="flex flex-col">
         <div>
           {posts.map((post, i) => (
